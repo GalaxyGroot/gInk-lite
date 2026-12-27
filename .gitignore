@@ -1,0 +1,9 @@
+dist/
+build/
+*.pdb
+*.tmp
+crash.txt
+.vs/
+
+# the program itself is built by GitHub Actions / build.ps1 and published as a release
+bin/gInk*.exe
