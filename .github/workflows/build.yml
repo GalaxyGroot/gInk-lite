@@ -36,8 +36,10 @@ jobs:
         id: version
         shell: pwsh
         run: |
-          $m = Select-String -Path src\Properties\AssemblyInfo.cs -Pattern '^\[assembly: AssemblyVersion\("(\d+)\.(\d+)\.' | Select-Object -First 1
-          $ver = "$($m.Matches[0].Groups[1].Value).$($m.Matches[0].Groups[2].Value)"
+          $m = Select-String -Path src\Properties\AssemblyInfo.cs -Pattern '^\[assembly: AssemblyVersion\("(\d+)\.(\d+)\.(\d+)\.' | Select-Object -First 1
+          $g = $m.Matches[0].Groups
+          $ver = "$($g[1].Value).$($g[2].Value)"
+          if ($g[3].Value -ne '0') { $ver += ".$($g[3].Value)" }
           "version=$ver" >> $env:GITHUB_OUTPUT
           if ($env:GITHUB_REF -like 'refs/tags/v*' -and $env:GITHUB_REF_NAME -ne "v$ver") {
             throw "Tag $env:GITHUB_REF_NAME does not match the version in AssemblyInfo.cs (v$ver)."

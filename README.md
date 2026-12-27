@@ -62,7 +62,7 @@ powershell -ExecutionPolicy Bypass -File build.ps1 -Platform x64   # or x86
 The result is in `dist\gInk-x64` (or `dist\gInk-x86`).
 
 GitHub builds both versions automatically (see `.github/workflows/build.yml`).
-To publish a release, change the version in `src/Properties/AssemblyInfo.cs`, then push a tag that matches it, for example `v1.3`.
+To publish a release, change the version in `src/Properties/AssemblyInfo.cs`, then push a tag that matches it, for example `v1.3` (or `v1.3.1` for a patch).
 
 ## Credits and license
 
