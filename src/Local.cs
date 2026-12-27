@@ -29,6 +29,13 @@ namespace gInk
 		public string MenuEntryExit = "Exit";
 		public string MenuEntryOptions = "Options";
 		public string MenuEntryAbout = "About";
+		public string MenuEntryHistory = "History";
+		public string MenuEntryHistoryEmpty = "(no snapshots yet)";
+		public string MenuEntryOpenSnapshotFolder = "Open snapshot folder";
+		public string MenuEntryHistoryOpen = "Open";
+		public string MenuEntryHistoryCopy = "Copy to clipboard";
+		public string MenuEntryHistorySaveAs = "Save as...";
+		public string MenuEntryHistoryShow = "Show in folder";
 
 		public string OptionsTabGeneral = "General";
 		public string OptionsTabPens = "Pens";

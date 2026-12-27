@@ -131,10 +131,7 @@ namespace gInk
 				Hotkey_Pens[p] = new Hotkey();
 
 			trayMenu = new ContextMenu();
-			trayMenu.MenuItems.Add(Local.MenuEntryAbout + "...", OnAbout);
-			trayMenu.MenuItems.Add(Local.MenuEntryOptions + "...", OnOptions);
-			trayMenu.MenuItems.Add("-");
-			trayMenu.MenuItems.Add(Local.MenuEntryExit, OnExit);
+			BuildTrayMenu();
 
 			SetDefaultPens();
 			SetDefaultConfig();
@@ -162,6 +159,140 @@ namespace gInk
 		}
 
 		private bool LastBalloonIsSnapshot = false;
+
+		private MenuItem historyItem;
+
+		private void BuildTrayMenu()
+		{
+			trayMenu.MenuItems.Clear();
+			trayMenu.MenuItems.Add(Local.MenuEntryAbout + "...", OnAbout);
+			trayMenu.MenuItems.Add(Local.MenuEntryOptions + "...", OnOptions);
+
+			// snapshot history: the latest snapshots are listed when the submenu opens
+			historyItem = new MenuItem(Local.MenuEntryHistory);
+			historyItem.MenuItems.Add(new MenuItem("..."));
+			historyItem.Popup += OnHistoryPopup;
+			trayMenu.MenuItems.Add(historyItem);
+
+			trayMenu.MenuItems.Add("-");
+			trayMenu.MenuItems.Add(Local.MenuEntryExit, OnExit);
+		}
+
+		private string SnapshotFolder()
+		{
+			return Environment.ExpandEnvironmentVariables(SnapshotBasePath);
+		}
+
+		private void OnHistoryPopup(object sender, EventArgs e)
+		{
+			historyItem.MenuItems.Clear();
+
+			List<string> files = new List<string>();
+			try
+			{
+				string dir = SnapshotFolder();
+				if (Directory.Exists(dir))
+					files.AddRange(Directory.GetFiles(dir, "*.png"));
+			}
+			catch (Exception)
+			{
+			}
+			// file names are timestamps (yyyy-MM-dd HH-mm-ss), so a name sort is a time sort; newest first
+			files.Sort(delegate(string a, string b) { return string.Compare(Path.GetFileName(b), Path.GetFileName(a), StringComparison.OrdinalIgnoreCase); });
+
+			int count = Math.Min(10, files.Count);
+			for (int i = 0; i < count; i++)
+			{
+				string path = files[i];
+				MenuItem item = new MenuItem(Path.GetFileNameWithoutExtension(path));
+				item.MenuItems.Add(new MenuItem(Local.MenuEntryHistoryOpen, delegate(object s, EventArgs ea) { OpenPath(path); }));
+				item.MenuItems.Add(new MenuItem(Local.MenuEntryHistoryCopy, delegate(object s, EventArgs ea) { CopySnapshot(path); }));
+				item.MenuItems.Add(new MenuItem(Local.MenuEntryHistorySaveAs, delegate(object s, EventArgs ea) { SaveSnapshotAs(path); }));
+				item.MenuItems.Add(new MenuItem(Local.MenuEntryHistoryShow, delegate(object s, EventArgs ea) { ShowInFolder(path); }));
+				historyItem.MenuItems.Add(item);
+			}
+			if (count == 0)
+			{
+				MenuItem none = new MenuItem(Local.MenuEntryHistoryEmpty);
+				none.Enabled = false;
+				historyItem.MenuItems.Add(none);
+			}
+
+			historyItem.MenuItems.Add(new MenuItem("-"));
+			historyItem.MenuItems.Add(new MenuItem(Local.MenuEntryOpenSnapshotFolder, delegate(object s, EventArgs ea)
+			{
+				try { Directory.CreateDirectory(SnapshotFolder()); } catch (Exception) { }
+				OpenPath(SnapshotFolder());
+			}));
+		}
+
+		private void CopySnapshot(string path)
+		{
+			try
+			{
+				using (Image src = Image.FromFile(path))
+				using (Bitmap bmp = new Bitmap(src))
+					Clipboard.SetImage(bmp);
+			}
+			catch (Exception ex)
+			{
+				ShowBalloonMessage("Cannot copy the snapshot: " + ex.Message);
+			}
+		}
+
+		private void SaveSnapshotAs(string path)
+		{
+			using (SaveFileDialog dlg = new SaveFileDialog())
+			{
+				dlg.Title = Local.MenuEntryHistorySaveAs.TrimEnd('.');
+				dlg.Filter = "PNG image (*.png)|*.png|JPEG image (*.jpg)|*.jpg";
+				dlg.DefaultExt = "png";
+				dlg.AddExtension = true;
+				dlg.OverwritePrompt = true;
+				dlg.FileName = Path.GetFileName(path);
+				if (dlg.ShowDialog() != DialogResult.OK)
+					return;
+
+				try
+				{
+					string ext = Path.GetExtension(dlg.FileName).ToLower();
+					System.Drawing.Imaging.ImageFormat format = (ext == ".jpg" || ext == ".jpeg")
+						? System.Drawing.Imaging.ImageFormat.Jpeg
+						: System.Drawing.Imaging.ImageFormat.Png;
+					using (Image src = Image.FromFile(path))
+					using (Bitmap bmp = new Bitmap(src))
+						bmp.Save(dlg.FileName, format);
+				}
+				catch (Exception ex)
+				{
+					ShowBalloonMessage("Cannot save the snapshot: " + ex.Message);
+				}
+			}
+		}
+
+		private void ShowInFolder(string path)
+		{
+			try
+			{
+				System.Diagnostics.Process.Start("explorer.exe", string.Format("/select,\"{0}\"", Path.GetFullPath(path)));
+			}
+			catch (Exception ex)
+			{
+				ShowBalloonMessage("Cannot show the snapshot: " + ex.Message);
+			}
+		}
+
+		private void OpenPath(string path)
+		{
+			try
+			{
+				System.Diagnostics.Process.Start(path);
+			}
+			catch (Exception ex)
+			{
+				ShowBalloonMessage("Cannot open " + path + ": " + ex.Message);
+			}
+		}
 
 		private void TrayIcon_BalloonTipClicked(object sender, EventArgs e)
 		{
@@ -1015,11 +1146,7 @@ namespace gInk
 		{
 			Local.LoadLocalFile(filename);
 
-			trayMenu.MenuItems.Clear();
-			trayMenu.MenuItems.Add(Local.MenuEntryAbout + "...", OnAbout);
-			trayMenu.MenuItems.Add(Local.MenuEntryOptions + "...", OnOptions);
-			trayMenu.MenuItems.Add("-");
-			trayMenu.MenuItems.Add(Local.MenuEntryExit, OnExit);
+			BuildTrayMenu();
 		}
 
 		private void OnExit(object sender, EventArgs e)
