@@ -17,6 +17,8 @@ $root = $PSScriptRoot
 $src = Join-Path $root 'src'
 $bin = Join-Path $root 'bin'
 if (-not $Out) { $Out = Join-Path $root "dist\gInk-$Platform" }
+# a relative -Out is relative to where the command was started, not to the src folder used during the build
+$Out = [IO.Path]::GetFullPath($(if ([IO.Path]::IsPathRooted($Out)) { $Out } else { Join-Path (Get-Location).Path $Out }))
 
 $fw = Join-Path $env:WINDIR 'Microsoft.NET\Framework'
 $csc35 = Join-Path $fw 'v3.5\csc.exe'
